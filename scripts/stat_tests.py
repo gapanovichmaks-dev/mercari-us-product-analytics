@@ -30,17 +30,17 @@ if __name__ == "__main__":
     may = funnel[funnel["event_ym"].astype(str).str.startswith("2023-05")].iloc[0]
     oct_ = funnel[funnel["event_ym"].astype(str).str.startswith("2023-10")].iloc[0]
 
-    # 1. Воронка чекауту: травень vs жовтень 2023
+    # 1. Воронка чекаута: май vs октябрь 2023
     two_prop_z_test(
         int(may["buy_comps"]), int(may["buy_starts"]),
         int(oct_["buy_comps"]), int(oct_["buy_starts"]),
         "Checkout Conv: 2023-05 vs 2023-10",
     )
 
-    # Контрфактуал та глибина трафіку
+    # Контрфактуал и глубина трафика
     may_rate = may["buy_comps"] / may["buy_starts"]
     counterfactual_extra = oct_["buy_starts"] * may_rate - oct_["buy_comps"]
-    print(f"\n[Counterfactual & Traffic Depth]")
+    print("\n[Counterfactual & Traffic Depth]")
     print(f"  Extra buys at May rate: +{counterfactual_extra:.0f}")
     print(f"  Views/user: {may['item_views']/may['uniq_users']:.1f} (May) -> {oct_['item_views']/oct_['uniq_users']:.1f} (Oct)")
     print(f"  Buys/100 users: {may['buy_comps']/may['uniq_users']*100:.2f} (May) -> {oct_['buy_comps']/oct_['uniq_users']*100:.2f} (Oct)")
@@ -60,7 +60,7 @@ if __name__ == "__main__":
         "View->Buy: Seller pays vs Buyer pays",
     )
 
-    # 3. Electronics vs ВСІ інші категорії (через загальний підсумок shipping_perf)
+    # 3. Electronics vs ВСЕ остальные категории (через общий итог shipping_perf)
     cat = pd.read_csv(REPORTS_DIR / "top_categories.csv")
     el = cat[cat["c0_name"].str.contains("Electronics", case=False)].iloc[0]
     total_comps = int(ship["buy_comps"].sum())
@@ -71,3 +71,27 @@ if __name__ == "__main__":
         total_starts - int(el["buy_starts"]),
         "Checkout Conv: Electronics vs ALL Other Categories",
     )
+
+    # 4. M1 Retention: когорта июнь vs сентябрь 2023
+    ret = pd.read_csv(REPORTS_DIR / "cohort_retention.csv").set_index("cohort_ym")
+
+    def m1(c: str) -> tuple[int, int]:
+        n = int(ret.loc[c, "m0_users"])
+        x = int(round(n * ret.loc[c, "1"] / 100))
+        return x, n
+
+    two_prop_z_test(*m1("2023-06"), *m1("2023-09"), "M1 Retention: 2023-06 vs 2023-09")
+
+    # 5. Декомпозиция mix-shift (первого порядка: Δдоли × (конв. сегмента − общая конв.))
+    mix = pd.read_csv(REPORTS_DIR / "checkout_mix_by_month.csv").set_index("event_ym")
+    overall = ship["buy_comps"].sum() / ship["buy_starts"].sum()
+    price = pd.read_csv(REPORTS_DIR / "price_bands.csv").set_index("price_band")
+    segs = {
+        "pct_starts_120_plus": price.loc["05_120_plus", "buy_comps"] / price.loc["05_120_plus", "buy_starts"],
+        "pct_starts_electronics": el["buy_comps"] / el["buy_starts"],
+        "pct_starts_seller_pays": seller["buy_comps"] / seller["buy_starts"],
+    }
+    print("\n[Mix-shift decomposition (first-order: May -> Oct)]")
+    for col, conv in segs.items():
+        d_share = (mix.loc["2023-10", col] - mix.loc["2023-05", col]) / 100
+        print(f"  {col}: {d_share * (conv - overall) * 100:+.2f} p.p.")
