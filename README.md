@@ -146,20 +146,25 @@ mercari-us-product-analytics/
 │   ├── build_duckdb.py         # Збірка DuckDB та аналітичних вітрин
 │   ├── analyze_duckdb.py       # Розрахунок базових метрик воронки та когорт
 │   ├── deep_dive_duckdb.py     # Глибокий аналіз (mix-shift, офери, доставка)
+│   ├── stat_tests.py           # Статистичні тести (z-test, 95% ДІ, контрфактуал)
 │   ├── make_charts.py          # Генерація графіків
 │   └── merrec_metadata_cache.json
 ├── sql/
 │   └── analytics_queries.sql   # Усі аналітичні SQL-запити для DuckDB
 ├── .gitignore                  # Виключає *.duckdb, *.tsv, *.parquet
+├── LICENSE                     # MIT License
+├── requirements.txt            # Залежності Python
 └── README.md
 ```
 
 ### Як відтворити локально
 
 ```bash
+pip install -r requirements.txt
 python scripts/fetch_merrec_slice.py
 python scripts/build_duckdb.py
 python scripts/analyze_duckdb.py
 python scripts/deep_dive_duckdb.py
+python scripts/stat_tests.py
 python scripts/make_charts.py
 ```
