@@ -1,0 +1,6 @@
+*.parquet
+*.tsv
+*.duckdb
+*.duckdb.wal
+archive/
+__pycache__/
