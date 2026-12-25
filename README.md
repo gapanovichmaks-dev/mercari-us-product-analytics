@@ -114,6 +114,7 @@
 
 ## 7. Архітектура даних, якість даних та обмеження
 
+* **Джерело даних:** датасет **MerRec** на Hugging Face (`mercari-us/merrec`), зріз за `user_id` у діапазоні `3,40–3,65 млн` (~23,5 тис. користувачів, 6 місяців: травень–жовтень 2023). Усі висновки стосуються саме цієї вибірки, а не всього маркетплейсу Mercari.
 * **Двигун:** **DuckDB** (`merrec.duckdb`, 860 МБ). Повний ETL і збірка всіх вітрин займають **13.7 сек**.
 * **Таблиці та вітрини:**
   * `raw_events`: `5,220,813` сирих подій → `clean_events`: `5,216,496` (видалено `4,317` точних дублікатів)
@@ -156,6 +157,7 @@ mercari-us-product-analytics/
 ### Як відтворити локально
 
 ```bash
+python scripts/fetch_merrec_slice.py
 python scripts/build_duckdb.py
 python scripts/analyze_duckdb.py
 python scripts/deep_dive_duckdb.py
