@@ -1,13 +1,16 @@
+from pathlib import Path
+BASE_DIR = Path(__file__).resolve().parent.parent
+
 import duckdb
 import os
 
-os.makedirs("C:/merrec_project/reports", exist_ok=True)
-con = duckdb.connect("C:/merrec_project/merrec.duckdb", read_only=True)
+os.makedirs(str(BASE_DIR / "reports"), exist_ok=True)
+con = duckdb.connect(str(BASE_DIR / "merrec.duckdb"), read_only=True)
 
 print("=== 1. МІСЯЧНА ВОРОНКА ТА GMV (mart_monthly_funnel) ===")
 df_funnel = con.execute("SELECT * FROM mart_monthly_funnel ORDER BY event_ym").df()
 print(df_funnel.to_string(index=False))
-df_funnel.to_csv("C:/merrec_project/reports/monthly_funnel.csv", index=False)
+df_funnel.to_csv(BASE_DIR / "reports" / "monthly_funnel.csv", index=False)
 
 print("\n=== 2. КОГОРТНИЙ RETENTION (mart_first_seen_retention) ===")
 df_ret = con.execute("""
@@ -18,7 +21,7 @@ df_ret = con.execute("""
     ORDER BY cohort_ym
 """).df()
 print(df_ret.to_string(index=False))
-df_ret.to_csv("C:/merrec_project/reports/cohort_retention.csv", index=False)
+df_ret.to_csv(BASE_DIR / "reports" / "cohort_retention.csv", index=False)
 
 print("\n=== 3. ТОП-10 КАТЕГОРІЙ ЗА GMV ===")
 df_cat = con.execute("""
@@ -35,7 +38,7 @@ df_cat = con.execute("""
     LIMIT 10
 """).df()
 print(df_cat.to_string(index=False))
-df_cat.to_csv("C:/merrec_project/reports/top_categories.csv", index=False)
+df_cat.to_csv(BASE_DIR / "reports" / "top_categories.csv", index=False)
 
 print("\n=== 4. ЕФЕКТИВНІСТЬ ЗА ЦІНОВИМИ ДІАПАЗОНАМИ ===")
 df_price = con.execute("""
@@ -51,7 +54,7 @@ df_price = con.execute("""
     ORDER BY price_band
 """).df()
 print(df_price.to_string(index=False))
-df_price.to_csv("C:/merrec_project/reports/price_bands.csv", index=False)
+df_price.to_csv(BASE_DIR / "reports" / "price_bands.csv", index=False)
 
-print("\nГОТОВО! Усі звіти збережено в C:\\merrec_project\\reports\\")
+print("\nГОТОВО! Усі звіти збережено в reports/")
 con.close()

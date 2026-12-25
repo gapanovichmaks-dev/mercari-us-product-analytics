@@ -1,8 +1,11 @@
+from pathlib import Path
+BASE_DIR = Path(__file__).resolve().parent.parent
+
 import duckdb
 import os
 
-os.makedirs("C:/merrec_project/reports", exist_ok=True)
-con = duckdb.connect("C:/merrec_project/merrec.duckdb", read_only=True)
+os.makedirs(str(BASE_DIR / "reports"), exist_ok=True)
+con = duckdb.connect(str(BASE_DIR / "merrec.duckdb"), read_only=True)
 
 print("=== 1. ДОСТАВКА: BUYER vs SELLER PAYS ===")
 df_ship = con.execute("""
@@ -19,7 +22,7 @@ df_ship = con.execute("""
     ORDER BY gmv_usd DESC
 """).df()
 print(df_ship.to_string(index=False))
-df_ship.to_csv("C:/merrec_project/reports/shipping_perf.csv", index=False)
+df_ship.to_csv(BASE_DIR / "reports" / "shipping_perf.csv", index=False)
 
 print("\n=== 2. СТАН ТОВАРУ (item_condition) ===")
 df_cond = con.execute("""
@@ -37,7 +40,7 @@ df_cond = con.execute("""
     ORDER BY item_condition_id
 """).df()
 print(df_cond.to_string(index=False))
-df_cond.to_csv("C:/merrec_project/reports/condition_perf.csv", index=False)
+df_cond.to_csv(BASE_DIR / "reports" / "condition_perf.csv", index=False)
 
 print("\n=== 3. ЧОМУ ВПАВ ЧЕКАУТ: СТРУКТУРА BUY_START ПО МІСЯЦЯХ ===")
 df_mix = con.execute("""
@@ -54,7 +57,7 @@ df_mix = con.execute("""
     ORDER BY event_ym
 """).df()
 print(df_mix.to_string(index=False))
-df_mix.to_csv("C:/merrec_project/reports/checkout_mix_by_month.csv", index=False)
+df_mix.to_csv(BASE_DIR / "reports" / "checkout_mix_by_month.csv", index=False)
 
 print("\n=== 4. ЧАСТКА ПОКУПОК ЧЕРЕЗ ОФФЕРИ (offer_make) ТА БЕЗ ПЕРЕГЛЯДУ ===")
 df_offers = con.execute("""
@@ -82,7 +85,7 @@ df_offers = con.execute("""
     ORDER BY has_offer DESC, has_view DESC
 """).df()
 print(df_offers.to_string(index=False))
-df_offers.to_csv("C:/merrec_project/reports/offers_vs_views.csv", index=False)
+df_offers.to_csv(BASE_DIR / "reports" / "offers_vs_views.csv", index=False)
 
-print("\nГОТОВО! Усі додаткові звіти збережено в C:\\merrec_project\\reports\\")
+print("\nГОТОВО! Усі додаткові звіти збережено в reports/")
 con.close()

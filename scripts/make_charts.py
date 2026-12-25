@@ -1,3 +1,6 @@
+from pathlib import Path
+BASE_DIR = Path(__file__).resolve().parent.parent
+
 import os
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -8,8 +11,8 @@ sns.set_theme(style="whitegrid")
 plt.rcParams["figure.dpi"] = 150
 plt.rcParams["font.size"] = 10
 
-REPORTS_DIR = "C:/merrec_project/reports"
-CHARTS_DIR = "C:/merrec_project/charts"
+REPORTS_DIR = str(BASE_DIR / "reports")
+CHARTS_DIR = str(BASE_DIR / "charts")
 os.makedirs(CHARTS_DIR, exist_ok=True)
 
 # ------------------------------------------------------------------

@@ -1,14 +1,17 @@
+from pathlib import Path
+BASE_DIR = Path(__file__).resolve().parent.parent
+
 import duckdb
 import time
 
 t0 = time.time()
-con = duckdb.connect("C:/merrec_project/merrec.duckdb")
+con = duckdb.connect(str(BASE_DIR / "merrec.duckdb"))
 
 print("1/6: Читання сирих даних і створення dim_item...")
 con.execute("""
     CREATE OR REPLACE TABLE raw_events AS
     SELECT * FROM read_csv(
-        'C:/merrec_project/merrec_raw_clean_delim.tsv',
+        f'{(BASE_DIR / "merrec_raw_clean_delim.tsv").as_posix()}',
         delim='\t', header=false,
         columns={
             'user_id':'UBIGINT','stime':'TIMESTAMP','session_id':'VARCHAR','sequence_id':'VARCHAR',
@@ -180,5 +183,5 @@ for tbl in ['raw_events', 'clean_events', 'dim_item', 'mart_user_summary', 'mart
     cnt = con.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
     print(f"{tbl:30s}: {cnt:,}")
 
-print(f"\nГОТОВО! Усе зібрано в C:\\merrec_project\\merrec.duckdb за {time.time() - t0:.1f} сек.")
+print(f"\nГОТОВО! Усе зібрано в merrec.duckdb за {time.time() - t0:.1f} сек.")
 con.close()
