@@ -10,6 +10,8 @@ REPORTS_DIR = BASE_DIR / "reports"
 CHARTS_DIR = BASE_DIR / "charts"
 CHARTS_DIR.mkdir(parents=True, exist_ok=True)
 
+SMALL_SAMPLE_THRESHOLD = 100
+
 plt.rcParams["figure.facecolor"] = "white"
 plt.rcParams["axes.facecolor"] = "white"
 plt.rcParams["axes.grid"] = True
@@ -492,17 +494,21 @@ def plot_conversion_drivers(df_ship: pd.DataFrame, df_cond: pd.DataFrame) -> Pat
     cond = cond.dropna(subset=["checkout_conv_pct"]).sort_values("checkout_conv_pct", ascending=True)
 
     bar_colors = [
-        "#CBD5E1" if float(n) < 30 else COLORS["starts"]
+        "#CBD5E1" if float(n) < SMALL_SAMPLE_THRESHOLD else COLORS["starts"]
         for n in cond["buy_starts"]
     ]
     bars2 = ax2.barh(cond["item_condition_name"], cond["checkout_conv_pct"], color=bar_colors, height=0.6)
-    x2_max = max(float(cond["checkout_conv_pct"].max()) * 1.38, 10.0)
+    x2_max = max(float(cond["checkout_conv_pct"].max()) * 1.42, 10.0)
     ax2.set_xlim(0, x2_max)
-    ax2.set_title("Конверсія за станом товару\n(частка завершених покупок, а не GMV)", fontsize=11, fontweight="bold")
+    ax2.set_title(
+        f"Конверсія за станом товару\n(частка завершених покупок; сірі: мала вибірка, n < {SMALL_SAMPLE_THRESHOLD})",
+        fontsize=11,
+        fontweight="bold",
+    )
     ax2.set_xlabel("Конверсія чекауту (%)")
     for b, n_starts in zip(bars2, cond["buy_starts"]):
         w = b.get_width()
-        note = "  [мала вибірка]" if float(n_starts) < 30 else ""
+        note = "  [мала вибірка]" if float(n_starts) < SMALL_SAMPLE_THRESHOLD else ""
         ax2.text(
             w + x2_max * 0.015,
             b.get_y() + b.get_height() / 2,
