@@ -1,19 +1,20 @@
 from pathlib import Path
-BASE_DIR = Path(__file__).resolve().parent.parent
-
-import duckdb
 import time
+import duckdb
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+RAW_TSV_PATH = (BASE_DIR / "merrec_raw_clean_delim.tsv").as_posix()
 
 t0 = time.time()
 con = duckdb.connect(str(BASE_DIR / "merrec.duckdb"))
 
 print("1/6: Читання сирих даних і створення dim_item...")
-con.execute("""
+con.execute(f"""
     CREATE OR REPLACE TABLE raw_events AS
     SELECT * FROM read_csv(
-        f'{(BASE_DIR / "merrec_raw_clean_delim.tsv").as_posix()}',
+        '{RAW_TSV_PATH}',
         delim='\t', header=false,
-        columns={
+        columns={{
             'user_id':'UBIGINT','stime':'TIMESTAMP','session_id':'VARCHAR','sequence_id':'VARCHAR',
             'sequence_length':'USMALLINT','event_id':'VARCHAR','item_id':'UINTEGER','product_id':'VARCHAR',
             'name':'VARCHAR','price':'DOUBLE','c0_name':'VARCHAR','c0_id':'USMALLINT',
@@ -21,7 +22,7 @@ con.execute("""
             'brand_name':'VARCHAR','brand_id':'UINTEGER','item_condition_id':'UTINYINT',
             'item_condition_name':'VARCHAR','size_name':'VARCHAR','size_id':'USMALLINT',
             'color':'VARCHAR','shipper_id':'UTINYINT','shipper_name':'VARCHAR'
-        }
+        }}
     );
 """)
 
@@ -179,7 +180,15 @@ con.execute("""
 """)
 
 print("\n--- КОНТРОЛЬНА ЗВІРКА ---")
-for tbl in ['raw_events', 'clean_events', 'dim_item', 'mart_user_summary', 'mart_monthly_funnel', 'mart_first_seen_retention', 'mart_category_shipping_perf']:
+for tbl in [
+    'raw_events',
+    'clean_events',
+    'dim_item',
+    'mart_user_summary',
+    'mart_monthly_funnel',
+    'mart_first_seen_retention',
+    'mart_category_shipping_perf',
+]:
     cnt = con.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
     print(f"{tbl:30s}: {cnt:,}")
 
