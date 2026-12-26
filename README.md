@@ -8,6 +8,21 @@
 
 > **Executive Summary (EN):** End-to-end product analytics case study of the **Mercari US** C2C marketplace based on **5.22M raw behavioral events** (May–October 2023), processed in **DuckDB** (`13.7s` full pipeline build) and analyzed with **SQL & Python**. Despite **+33.7%** growth in item views (driven primarily by deeper engagement per user: `+23%`, `53 → 65` views/user, alongside `+9%` active users) and **+26.4%** in checkout starts, completed purchases grew by only **+4.1%**, driven by a statistically significant **−7.43 p.p.** drop in checkout conversion (`42.13% → 34.70%`, `z ≈ 4.9`, 95% CI: `4.5–10.4 p.p.`). Mix-shift decomposition disproved the hypothesis that the drop was caused by more expensive items or *Electronics* traffic. Among categories, only *Electronics* shows a statistically distinct lower checkout rate (`31.97%` vs `39.56%` rest, `z ≈ −5.6`). Observational shipping analysis (*Seller pays* vs *Buyer pays*) shows a significant *View→Buy* gap (`0.125%` vs `0.104%`, `z ≈ 4.2`), while checkout difference is statistically inconclusive (`p ≈ 0.13`)—positioned as a controlled A/B test hypothesis.
 
+> **За 30 секунд:** Перегляди зросли на **+33.7%** (`617K → 825K`), а покупки — лише на **+4.1%** (`781 → 813`). Падіння сталося на переході **`buy_start → buy_comp`** (**−7.43 п.п.**), не пояснюється структурою товарів (mix-shift спростовано) і формує чіткий перелік кроків: аудит чекауту, фокус на *Electronics* та A/B-тест безкоштовної доставки. Для візуального розбору без запуску коду відкрийте ноутбук [`analysis_walkthrough.ipynb`](analysis_walkthrough.ipynb).
+
+![Воронка Mercari US: Травень 2023 vs Жовтень 2023](charts/00_funnel_may_vs_oct.png)
+
+### Коротко: питання → відповідь → упевненість
+
+| Питання | Відповідь із цифрами | Упевненість |
+| :--- | :--- | :---: |
+| **Де саме губляться покупки?** | На етапі чекауту (`buy_start → buy_comp`): падіння **42.13% → 34.70%** (**−7.43 п.п.**, `z ≈ 4.9`, 95% ДІ: `4.5–10.4 п.п.`), а не на переглядах (`+33.7%`). | **Висока** |
+| **Чи винен mix-shift (структура товарів)?** | **Ні (спростовано):** частка *Electronics* у `buy_start` впала (`13.97% → 9.22%`), дорогих товарів `$120+` — теж (`11.92% → 9.86%`). Декомпозиція дає ефект у зворотний бік (`+0.3` та `+0.2 п.п.`). | **Висока** |
+| **Яка категорія реально «тягне вниз» чекаут?** | Статистично виділяється лише ***Electronics***: **31.97%** vs **39.56%** у решті категорій (`z ≈ −5.6`). Різниця між дрібнішими категоріями — у межах шуму (`±5 п.п.`). | **Висока** |
+| **Як впливає платник доставки (*Seller* vs *Buyer pays*)?** | *View→Buy* вищий у *Seller pays*: **0.125%** vs **0.104%** (`z ≈ 4.2`, кореляція без контролю ціни). У чекауті різниця **40.45%** vs **38.38%** (**+2.07 п.п.**) статистично **незначуща** (`p ≈ 0.13`, ДІ `−0.6…+4.8 п.п.`). | **Середня** *(A/B-тест)* |
+| **Чи впав Retention нових користувачів?** | M1 Retention чистих когорт знизився **46.92% (06) → 38.70% (09)** (`−8.22 п.п.`, `z ≈ 5.6`), але це може бути частково **артефактом вікна спостереження**. | **Середня** |
+| **Чи головний канал покупок — офери (`offer_make`)?** | **Ні:** через офер проходить лише **5.7%** покупок (`264` із `4,594` пар user–item); конверсія офера **~1.0%**. | **Середня** |
+
 ### TL;DR — Головні бізнес-висновки
 
 * **Проблема в чекауті, а не в трафіку (підтверджено статистично):** перегляди зросли на **+33.7%** (`617K → 825K`), старти чекауту (`buy_start`) — на **+26.4%** (`1,854 → 2,343`), але покупки (`buy_comp`) — лише на **+4.1%** (`781 → 813`). Конверсія чекауту впала з **42.13%** до **34.70%** (**−7.43 п.п.**, `z ≈ 4.9`, 95% ДІ: `4.5–10.4 п.п.`).
@@ -17,7 +32,7 @@
 * **Доставка (`Seller pays`) — гіпотеза для A/B-тесту:** різниця у *View→Buy* (`0.125%` vs `0.104%`) статистично значуща (`z ≈ 4.2`), але дані спостережувані (без контролю ціни та категорії). На етапі чекауту різниця (`40.45%` vs `38.38%`) **незначуща** (`p ≈ 0.13`, 95% ДІ: `−0.6` до `+4.8 п.п.`).
 * **Retention нових користувачів (`46.9% → 38.7%`, `z ≈ 5.6`):** зафіксовано падіння M1 Retention, проте воно частково може бути **артефактом вікна спостереження** (у червні «новий» = не був лише в травні, у жовтні = не був із травня по вересень).
 
-![Funnel Conversion Trend](charts/01_funnel_conversion_trend.png)
+![Динаміка воронки та конверсії чекауту по місяцях (вісь Y від 0%)](charts/01_monthly_funnel.png)
 
 ---
 
@@ -83,8 +98,8 @@
 
 **2. Ефективність моделі доставки, стану товару та цінових діапазонів:**
 
-* **Доставка (`shipper_name`):** *Buyer pays* — `3.88M` переглядів, чекаут **38.38%**, View→Buy **0.104%**, GMV **$161,473.54**. *Seller pays* — `459K` переглядів (`10.6%`), чекаут **40.45%**, View→Buy **0.125%**, GMV **$31,911.59**.
-* **Стан товару (`item_condition`):** *New* (`id=1`) формує **$94,169.92 (48.7% GMV)** та View→Buy **0.136%**; *Good* (`id=3`) — **$53,345.97**; *Like new* (`id=2`) — **$40,959.13**. (*Примітка:* для стану *Poor* `20.59%` вибірка замала — `n = 68 buy_start`, `14` покупок, інтервал `10–32%`, тому це не трактується як стійкий тренд.)
+* **Доставка (`shipper_name`):** *Buyer pays* — `3,875,290` переглядів, `10,496` `buy_start`, `4,028` `buy_comp`, чекаут **38.38%**, View→Buy **0.104%**, GMV **$161,473.54**. *Seller pays* — `458,847` переглядів (`10.6%`), `1,419` `buy_start`, `574` `buy_comp`, чекаут **40.45%**, View→Buy **0.125%**, GMV **$31,911.59**.
+* **Стан товару (`item_condition`):** *New* (`id=1`) формує **$94,169.92 (48.7% GMV)**, чекаут **38.97%**, View→Buy **0.136%**; *Good* (`id=3`) — **$53,345.97**; *Like new* (`id=2`) — **$40,959.13**, чекаут **39.59%**. (*Примітка:* для *Poor* `20.59%` вибірка замала — `n = 68 buy_start`, `14` покупок, інтервал `10–32%`; для *Unknown* `id=0` усього `n = 2 buy_start`, `0` покупок — обидві категорії не трактуються як стійкі тренди.)
 * **Цінові діапазони (`price_band`):** сегмент **`$120+`** забезпечує лише **7.1%** кількості покупок (`328`), але формує **37.1% GMV (`$71,714.40`)**. Найвища конверсія з перегляду в покупку — в сегменті **`< $15`** (`0.129%`).
 * **Топ-категорії:** *Women* — №1 за GMV (**$39,166.66**), *Toys & Collectibles* — №1 за кількістю покупок (**1,110**), *Electronics* — №3 за GMV (**$28,723.72**), але має статистично найгіршу конверсію чекауту (**31.97%** vs **39.56%** у решті категорій, `z ≈ −5.6`).
 
@@ -101,18 +116,20 @@
 
 ## 6. Візуалізації
 
-### Когортний Retention нових користувачів (Червень–Жовтень 2023)
-![Cohort Retention Heatmap](charts/02_cohort_retention_heatmap.png)
+### Драйвери конверсії чекауту: доставка та стан товару (не GMV)
+![Драйвери конверсії чекауту](charts/02_conversion_drivers.png)
+
+### Когортний Retention користувачів (із позначкою left-truncation)
+![Когортний Retention](charts/03_retention_heatmap.png)
 
 ### Топ-10 категорій: GMV vs Конверсія чекауту
 ![Top Categories GMV vs Conversion](charts/03_top_categories_gmv_vs_conv.png)
 
-### Ключові драйвери конверсії та GMV (модель доставки та стан товару)
-![Shipping and Condition Performance](charts/04_shipping_and_condition.png)
-
 ---
 
 ## 7. Архітектура даних, якість даних та обмеження
+
+![Пайплайн дослідження (5 кроків)](charts/00_pipeline_diagram.png)
 
 * **Джерело даних:** датасет **MerRec** на Hugging Face (`mercari-us/merrec`), зріз за `user_id` у діапазоні `3,40–3,65 млн` (~23,5 тис. користувачів, 6 місяців: травень–жовтень 2023). Усі висновки стосуються саме цієї вибірки, а не всього маркетплейсу Mercari.
 * **Двигун:** **DuckDB** (`merrec.duckdb`, 860 МБ). Повний ETL і збірка всіх вітрин займають **13.7 сек**.
@@ -139,15 +156,30 @@
 
 ```text
 mercari-us-product-analytics/
-├── charts/                     # 4 підсумкові візуалізації (PNG)
-├── reports/                    # 8 підсумкових CSV-звітів + текстові профілі
+├── analysis_walkthrough.ipynb  # Виконаний ноутбук із графіками й коментарями (читає з reports/)
+├── charts/                     # 6 підсумкових візуалізацій (5 генерує make_charts.py + top_categories)
+│   ├── 00_funnel_may_vs_oct.png
+│   ├── 00_pipeline_diagram.png
+│   ├── 01_monthly_funnel.png
+│   ├── 02_conversion_drivers.png
+│   ├── 03_retention_heatmap.png
+│   └── 03_top_categories_gmv_vs_conv.png
+├── reports/                    # 8 готових CSV-звітів для швидкого відтворення без сирих даних
+│   ├── checkout_mix_by_month.csv
+│   ├── cohort_retention.csv
+│   ├── condition_perf.csv
+│   ├── monthly_funnel.csv
+│   ├── offers_vs_views.csv
+│   ├── price_bands.csv
+│   ├── shipping_perf.csv
+│   └── top_categories.csv
 ├── scripts/
 │   ├── fetch_merrec_slice.py   # Завантаження/зріз сирих даних
 │   ├── build_duckdb.py         # Збірка DuckDB та аналітичних вітрин
 │   ├── analyze_duckdb.py       # Розрахунок базових метрик воронки та когорт
 │   ├── deep_dive_duckdb.py     # Глибокий аналіз (mix-shift, офери, доставка)
 │   ├── stat_tests.py           # Статистичні тести (z-test, 95% ДІ, контрфактуал)
-│   ├── make_charts.py          # Генерація графіків
+│   ├── make_charts.py          # Генерація 5 основних графіків із reports/
 │   └── merrec_metadata_cache.json
 ├── sql/
 │   └── analytics_queries.sql   # Усі аналітичні SQL-запити для DuckDB
@@ -157,7 +189,20 @@ mercari-us-product-analytics/
 └── README.md
 ```
 
-### Як відтворити локально
+### Швидкий запуск за 30 секунд (без сирих даних)
+
+Готові CSV уже лежать у `reports/`, тому графіки та ноутбук можна переглянути й відтворити без завантаження датасету:
+
+```bash
+pip install -r requirements.txt   # на Windows за потреби: python -m pip install -r requirements.txt
+python scripts/stat_tests.py
+python scripts/make_charts.py
+```
+
+Або просто відкрийте [`analysis_walkthrough.ipynb`](analysis_walkthrough.ipynb) прямо на GitHub.
+
+<details>
+<summary><b>Повний запуск із сирих даних (якщо потрібно перезібрати DuckDB з нуля)</b></summary>
 
 ```bash
 pip install -r requirements.txt
@@ -168,3 +213,23 @@ python scripts/deep_dive_duckdb.py
 python scripts/stat_tests.py
 python scripts/make_charts.py
 ```
+
+*(Повний цикл займає ~13.7 с на збірку DuckDB та вітрин після завантаження зрізу даних.)*
+
+</details>
+
+<details>
+<summary><b>Короткий словник термінів і типів подій (для читання без контексту)</b></summary>
+
+* **`item_view`** — перегляд картки товару.
+* **`item_like`** — додавання товару в обране.
+* **`item_add_to_cart_tap`** — натискання «Додати в кошик».
+* **`offer_make`** — цінова пропозиція (торг) продавцю.
+* **`buy_start`** — початок оформлення замовлення (вхід у чекаут).
+* **`buy_comp`** — успішно завершена покупка.
+* **Listed GMV** — сумарна вартість куплених товарів за ціною картки товару (без податків, повернень і знижок за офером).
+* **Mix-shift** — зміна середньої метрики через зміну часток сегментів, а не через падіння всередині них.
+* **Left-truncation** — зміщення першого місяця спостереження (`2023-05`), де змішані нові та вже активні користувачі.
+* **95% ДІ (CI)** — діапазон, у якому з імовірністю 95% лежить реальне значення різниці або метрики (у межах припущень тесту).
+
+</details>
